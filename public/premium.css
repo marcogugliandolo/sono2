@@ -12,6 +12,10 @@
   --espresso-2: #24170F;
   --espresso-3: #33221A;
   --arena: #F2EADA;            /* el beige de las franjas claras, menos amarillo */
+  /* En las partes claras, los rellenos «beige» pasan a arena: menos amarillo, más sobrio.
+     El beige oficial (#F3E0A6) sigue en el texto y los dibujos sobre el oscuro */
+  --beige: #EDE3CC;
+  --beige-suave: #F5EFE1;
   --r-tarjeta: 4px;
   --r-boton: 2px;
   --r-chip: 2px;
@@ -27,6 +31,9 @@
 .aviso-cookies,
 .plato__media,
 .destacado__media,
+.producto__visual,
+.admin__cabecera,
+.modal--login,
 html.sobre-portada:not(.menu-abierto) .cabecera,
 html[data-arriba]:not(.menu-abierto) .cabecera,
 html.cab-oscura:not(.menu-abierto) .cabecera {
@@ -63,8 +70,6 @@ html.cab-oscura:not(.menu-abierto) .cabecera {
   padding-inline: 24px;
 }
 .boton--mini { font-size: 0.6875rem; letter-spacing: 0.1em; }
-/* En el panel, los botones siguen como estaban: es una herramienta, no escaparate */
-.admin .boton, .modal--admin .boton { font: 500 0.875rem/1.1 var(--f-cuerpo); letter-spacing: 0.005em; text-transform: none; padding-inline: 16px; }
 
 /* «Abrimos pronto»: una etiqueta fina en vez de una pastilla */
 .aviso-apertura { background: transparent; border: 1px solid var(--linea-fuerte); border-radius: 2px; }
@@ -186,6 +191,28 @@ html.escena-activa .escena__fijo { top: var(--alto-cab, 76px); }
 .aviso-cookies { border-radius: 4px; box-shadow: 0 18px 48px rgba(27, 17, 12, 0.35); }
 .aviso-cookies__boton.es-elegido { box-shadow: 0 0 0 2px var(--espresso), 0 0 0 3.5px #F3E0A6; }
 
+/* ---------- Ventanas: mismas esquinas casi rectas que la web ---------- */
+.modal { border-radius: 4px; }
+.modal--admin { border-radius: 0; }
+.modal__cerrar { border-radius: 2px; }
+
+/* ---------- Acceso al panel: tarjeta oscura, como el aviso de cookies ---------- */
+.modal--login { background: var(--espresso); border-color: var(--espresso); }
+.modal--login .aviso { color: #F2A27E; }
+
+/* ---------- Panel ----------
+   En armonía con la web: cabecera espresso con el título y las pestañas en beige; la pestaña
+   abierta en claro, unida al contenido. El contenido sigue en claro para trabajar cómodo. */
+.admin__cabecera { background: var(--espresso); border-bottom: 0; }
+.admin__cabecera .meta { color: var(--cafe-suave); }
+.admin__cabecera .pestana { color: var(--cafe-suave); border-radius: 2px 2px 0 0; padding-block: 14px; }
+@media (hover: hover) { .admin__cabecera .pestana:hover { background: var(--espresso-3); color: var(--cafe); } }
+.admin__cabecera .pestana[aria-selected="true"] { background: #FBF7EB; color: #562912; }
+.admin__cabecera .pestana:focus-visible { outline-color: var(--cafe); }
+.admin__aviso { border-style: solid; border-radius: 2px; }
+.admin__grupo > h3 { letter-spacing: -0.015em; }
+.tarjeta-admin__mini, .tarjeta-foto__vista { border-radius: 2px; }
+
 /* ---------- Panel: Ajustes → Portada ---------- */
 .portada-admin { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .portada-admin__hueco { display: grid; gap: 8px; min-width: 0; }
@@ -195,7 +222,7 @@ html.escena-activa .escena__fijo { top: var(--alto-cab, 76px); }
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
-  border-radius: 8px;
+  border-radius: 2px;
   overflow: hidden;
   background: var(--espresso);
   color: #CDB78D;
