@@ -121,7 +121,8 @@
     caja.className = 'aviso-cookies';
     caja.setAttribute('role', 'region');
     caja.setAttribute('aria-labelledby', 'aviso-cookies-titulo');
-    caja.innerHTML = dibujoGalleta() +
+    // Versión sobria: sin el dibujo de la galleta (dibujoGalleta() sigue aquí por si se quiere volver)
+    caja.innerHTML =
       '<div class="aviso-cookies__cuerpo">' +
         '<p class="aviso-cookies__titulo" id="aviso-cookies-titulo">Cookies, solo las justas</p>' +
         '<p class="aviso-cookies__texto">Usamos las técnicas, necesarias para que la web funcione. Las demás, solo si las aceptas. ' +
@@ -150,7 +151,7 @@
     c.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
     c.querySelector('[data-eleccion="' + eleccion + '"]').classList.add('es-elegido');
     caja = null;
-    if (reducido) {
+    if (reducido || !c.querySelector('.galleta')) {               // sin galleta: se va con un fundido
       c.classList.add('se-va');
       setTimeout(function () { quitar(c); }, 250);
       return;
