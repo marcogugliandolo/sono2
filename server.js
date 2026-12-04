@@ -16,6 +16,7 @@ const crypto = require('node:crypto');
 const { crearWallet } = require('./wallet');
 const textosWeb = require('./textos');
 const idiomas = require('./traducir');
+const portada = require('./portada');
 
 /* ---------- Configuración (variables de entorno) ---------- */
 const PUERTO = Number(process.env.PORT || 3000);
@@ -28,11 +29,14 @@ const ADMIN_USUARIO = normalizarUsuario(process.env.ADMIN_USER || 'soño');
 const ADMIN_CLAVE = process.env.ADMIN_PASSWORD || '';
 const CONFIAR_PROXY = /^(1|true|si|sí|yes)$/i.test(process.env.TRUST_PROXY || '');
 const COOKIE_SEGURA = (process.env.COOKIE_SECURE || 'auto').toLowerCase();
+/* Web de pruebas (por ejemplo pruebas.gruposono.com): no sale en Google */
+const PRUEBAS = /^(1|true|si|sí|yes)$/i.test(process.env.PRUEBAS || '');
 
 const HORAS_SESION = 12;
 const MAX_JSON = 512 * 1024;
 const MAX_FOTO = 10 * 1024 * 1024;
 const MAX_VIDEO = 30 * 1024 * 1024;   // vídeos cortos de los productos
+const MAX_VIDEO_PORTADA = 120 * 1024 * 1024;   // el de la portada llega tal cual del móvil y el servidor lo aligera
 const MAX_RESERVAS = 3000;
 const MAX_MENSAJES = 1000;
 const MAX_PEDIDOS = 3000;
@@ -477,8 +481,21 @@ function validarDatos(d) {
       activo: !(d.asistente && d.asistente.activo === false),
       nombre: texto(d.asistente && d.asistente.nombre, 20) || ASISTENTE_INICIAL.nombre
     },
-    legal: validarLegal(d.legal)
+    legal: validarLegal(d.legal),
+    portada: validarPortada(d.portada)
   };
+}
+
+/* Portada: vídeo para ordenador y, si se quiere, otro en vertical para el móvil, cada uno con su imagen fija */
+function validarPortada(p) {
+  const v = p && typeof p === 'object' ? p : {};
+  const video = (x) => {
+    const r = validarFoto(x, true);
+    if (r && !RE_VIDEO.test(r)) throw errorCliente('En la portada va un vídeo, no una foto.');
+    return r;
+  };
+  const imagen = (x) => (x && RE_VIDEO.test(String(x)) ? null : validarFoto(x, false));
+  return { video: video(v.video), poster: imagen(v.poster), videoMovil: video(v.videoMovil), posterMovil: imagen(v.posterMovil) };
 }
 
 const ASISTENTE_INICIAL = { activo: true, nombre: 'Soñito' };
@@ -617,6 +634,7 @@ function cabecerasSeguridad(res) {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), interest-cohort=()');   // la cámara, para leer el QR de los socios en el panel
   res.setHeader('Content-Security-Policy', CSP);
+  if (PRUEBAS) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
 }
 
 function enviarJSON(res, estado, datos) {
@@ -816,6 +834,7 @@ function prepararIdioma(req, html, idioma, resto) {
   return html;
 }
 function enviarHtml(req, res, html) {
+  if (PRUEBAS) html = html.replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">');
   const cuerpo = Buffer.from(html, 'utf8');
   const etag = 'W/"' + crypto.createHash('sha1').update(cuerpo).digest('hex').slice(0, 20) + '"';
   res.setHeader('ETag', etag);
@@ -826,6 +845,18 @@ function enviarHtml(req, res, html) {
   res.end(req.method === 'HEAD' ? undefined : cuerpo);
 }
 
+/* La portada ya sale con su vídeo (o la primera foto de la galería) desde el servidor, sin parpadeo */
+function conPortada(html) {
+  const p = (contenido && contenido.datos && contenido.datos.portada) || {};
+  const fotos = (contenido && contenido.galeria && contenido.galeria.fotos) || [];
+  const foto = (fotos.find((f) => f && f.foto) || {}).foto || '';
+  const attr = (n, v) => (v ? ` ${n}="/fotos/${v}"` : '');
+  const hay = p.video || p.videoMovil || foto;
+  return html.replace(' data-portada>', (hay ? ' data-portada data-con-fondo' : ' data-portada') +
+    attr('data-video', p.video) + attr('data-poster', p.poster) + attr('data-video-movil', p.videoMovil) +
+    attr('data-poster-movil', p.posterMovil) + attr('data-foto', foto) + '>');
+}
+
 async function servirIndice(req, res, enCarta, idioma) {
   idioma = idioma || 'es';
   let html = await leerIndice();
@@ -834,6 +865,7 @@ async function servirIndice(req, res, enCarta, idioma) {
   // «Lo mejor del mes» y «Trabaja con nosotros» salen ya bien desde el servidor (así no aparecen ni desaparecen al cargar)
   if (mesVisible()) html = html.replace(/ data-mes hidden/g, ' data-mes');
   if (contenido && ajustesEmpleo().activo === false) html = html.replace(/ data-empleo(?=[ >])/g, ' data-empleo hidden');
+  html = conPortada(html);
   const aparte = !!(contenido && contenido.datos && contenido.datos.cartaAparte);
   if (enCarta) {
     html = html.replace('<html lang="es">', '<html lang="es" class="modo-carta">')
@@ -842,6 +874,8 @@ async function servirIndice(req, res, enCarta, idioma) {
     html = html.replace('<html lang="es">', '<html lang="es" class="carta-aparte">')
       .replace(/href="#carta" data-enlace-carta/g, 'href="/carta" data-enlace-carta');
   }
+  // Al cargar arriba del todo, la cabecera ya sale transparente sobre la portada (app.js lo ajusta al bajar)
+  if (!enCarta) html = html.replace('<html lang="es"', '<html lang="es" data-arriba');
   return enviarHtml(req, res, prepararIdioma(req, html, idioma, enCarta ? '/carta' : '/'));
 }
 
@@ -1484,6 +1518,9 @@ function resumenCambios(seccion, a, b) {
     const aa = a.asistente || ASISTENTE_INICIAL, ab = b.asistente || ASISTENTE_INICIAL;
     if (aa.activo !== ab.activo) lineas.push('Asistente de la web: ' + (ab.activo ? 'activado' : 'desactivado'));
     if (aa.nombre !== ab.nombre) lineas.push('El asistente se llama ahora «' + ab.nombre + '»');
+    const pa = a.portada || {}, pb = b.portada || {};
+    if ((pa.video || null) !== (pb.video || null)) lineas.push(pb.video ? 'Vídeo de la portada (ordenador)' : 'Quitado el vídeo de la portada (ordenador)');
+    if ((pa.videoMovil || null) !== (pb.videoMovil || null)) lineas.push(pb.videoMovil ? 'Vídeo de la portada (móvil)' : 'Quitado el vídeo de la portada (móvil)');
     const la = a.legal || {}, lb = b.legal || {};
     [['titular', 'Titular'], ['nif', 'NIF/CIF'], ['domicilio', 'Domicilio legal'], ['email', 'Email para privacidad'], ['registro', 'Datos del registro']].forEach((c) => {
       if ((la[c[0]] || '') !== (lb[c[0]] || '')) lineas.push(c[1] + ': ' + vacio(la[c[0]]) + ' → ' + vacio(lb[c[0]]));
@@ -1636,6 +1673,24 @@ async function api(req, res, pathname) {
       await guardarArchivo('versiones.json', versiones);
     }
     return enviarJSON(res, 200, { ok: true, [clave]: limpio });
+  }
+
+  /* Vídeo de la portada: se sube y el servidor lo prepara aparte; el panel pregunta cómo va */
+  if (pathname === '/api/portada/video' && metodo === 'POST') {
+    exigirAdmin(req);
+    const formato = new URL(req.url, 'http://localhost').searchParams.get('formato') === 'movil' ? 'movil' : 'ancho';
+    const buf = await leerCuerpo(req, MAX_VIDEO_PORTADA);
+    const ext = tipoImagen(buf);
+    if (!['mp4', 'mov', 'webm'].includes(ext)) throw errorCliente('Eso no es un vídeo que podamos usar. Sube un MP4 o un MOV (el del móvil vale tal cual).', 415);
+    const trabajo = await portada.empezar(buf, ext, formato, DIR_FOTOS, esHevc(buf));
+    return enviarJSON(res, 202, { trabajo });
+  }
+  const mTrabajo = pathname.match(/^\/api\/portada\/trabajo\/([a-f0-9]{16})$/);
+  if (mTrabajo && metodo === 'GET') {
+    exigirAdmin(req);
+    const t = portada.estado(mTrabajo[1]);
+    if (!t) throw errorCliente('No encuentro ese vídeo. Vuelve a subirlo.', 404);
+    return enviarJSON(res, 200, t);
   }
 
   if (pathname === '/api/fotos' && metodo === 'POST') {
@@ -1927,6 +1982,7 @@ async function atender(req, res) {
   const pathname = url.pathname;
 
   if (pathname === '/salud') return enviarTexto(res, 200, 'ok');
+  if (PRUEBAS && pathname === '/robots.txt') return enviarTexto(res, 200, 'User-agent: *\nDisallow: /\n');
 
   if (pathname.startsWith('/api/')) return api(req, res, pathname);
 

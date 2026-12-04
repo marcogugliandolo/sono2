@@ -1,0 +1,220 @@
+/* SOÑO · toque «premium»
+   Se carga después de styles.css y solo cambia el aspecto:
+   - Un tercer color, un marrón espresso casi negro, para la portada (con vídeo), la escena
+     del café, el club, los paneles que antes eran amarillos y el pie. El beige oficial pasa a
+     ser el color del texto y de los dibujos sobre ese fondo: sigue siendo cálido, con más contraste.
+   - Esquinas casi rectas, sin las manchas redondas detrás de los dibujos y botones con letra
+     espaciada en mayúsculas, más de carta de restaurante que de cuento.
+   Los colores oficiales siguen siendo los mismos: marrón #562912 y beige #F3E0A6. */
+
+:root {
+  --espresso: #1B110C;
+  --espresso-2: #24170F;
+  --espresso-3: #33221A;
+  --arena: #F2EADA;            /* el beige de las franjas claras, menos amarillo */
+  --r-tarjeta: 4px;
+  --r-boton: 2px;
+  --r-chip: 2px;
+}
+
+/* ---------- Partes oscuras ----------
+   Dentro de ellas se cambian los colores de base, así todo lo de dentro (texto, dibujos,
+   botones y líneas) se adapta solo. */
+.portada,
+.escena,
+#club,
+.tarjeta--beige,
+.pie__tarjeta,
+.aviso-cookies,
+.plato__media,
+.destacado__media,
+html.sobre-portada:not(.menu-abierto) .cabecera,
+html[data-arriba]:not(.menu-abierto) .cabecera,
+html.cab-oscura:not(.menu-abierto) .cabecera {
+  --lienzo: var(--espresso);
+  --superficie: var(--espresso-2);
+  --beige: var(--espresso-3);
+  --beige-suave: #2B1C14;
+  --cafe: #F3E0A6;
+  --cafe-oscuro: #FFF4D6;
+  --cafe-suave: #CDB78D;
+  --leche: #C9A275;
+  --linea: rgba(243, 224, 166, 0.14);
+  --linea-fuerte: rgba(243, 224, 166, 0.34);
+  color: var(--cafe);
+}
+.escena, #club { background: var(--espresso); }
+.escena { border-top: 0; }
+#club { border-top: 0; }
+.tarjeta--beige { background: var(--espresso); border-color: var(--espresso); }
+.pie__tarjeta { background: var(--espresso); }
+.historia { background: var(--arena); }
+.resenas__vacio { background: var(--arena); }
+.mes { background: var(--arena); }
+::selection { background: #F3E0A6; color: #562912; }
+
+/* Sin manchas redondas detrás de los dibujos */
+.mancha, .destacado__dibujo::before { display: none; }
+
+/* ---------- Letra ---------- */
+.titulo { letter-spacing: -0.025em; }
+.meta { letter-spacing: 0.16em; }
+.boton {
+  font: 500 0.75rem/1.1 var(--f-cuerpo);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding-inline: 24px;
+}
+.boton--mini { font-size: 0.6875rem; letter-spacing: 0.1em; }
+/* En el panel, los botones siguen como estaban: es una herramienta, no escaparate */
+.admin .boton, .modal--admin .boton { font: 500 0.875rem/1.1 var(--f-cuerpo); letter-spacing: 0.005em; text-transform: none; padding-inline: 16px; }
+
+/* «Abrimos pronto»: una etiqueta fina en vez de una pastilla */
+.aviso-apertura { background: transparent; border: 1px solid var(--linea-fuerte); border-radius: 2px; }
+
+/* ---------- Cabecera ----------
+   Encima de la portada va transparente, con el logo y el menú en beige.
+   Al bajar de la portada vuelve a ser la de siempre. */
+.cabecera { transition: border-color 0.25s ease, background-color 0.35s ease, color 0.35s ease; }
+html.sobre-portada:not(.menu-abierto) .cabecera,
+html[data-arriba]:not(.menu-abierto) .cabecera {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+html.cab-oscura:not(.menu-abierto) .cabecera { background: rgba(27, 17, 12, 0.86); border-bottom-color: var(--linea); }
+html.sobre-portada:not(.menu-abierto) .cabecera .menu-boton,
+html.cab-oscura:not(.menu-abierto) .cabecera .menu-boton { border-color: var(--linea-fuerte); background: transparent; }
+@media (max-width: 700px) {
+  .cabecera__reserva { font-size: 0.6875rem; letter-spacing: 0.1em; padding-inline: 14px; }
+}
+
+/* ---------- Portada: a pantalla completa, con el vídeo de fondo ---------- */
+.portada {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--alto-cab, 76px));
+  padding-block: calc(var(--alto-cab, 76px) + clamp(32px, 6vw, 72px)) clamp(88px, 10vw, 120px);
+  background: var(--espresso);
+  overflow: hidden;
+}
+.modo-carta .portada { display: none; }
+.portada__fondo { position: absolute; inset: 0; z-index: -1; }
+.portada__video, .portada__foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.portada__video[hidden], .portada__foto[hidden] { display: none; }
+/* Velo: oscurece el vídeo para que el texto se lea siempre, más abajo y en los bordes */
+.portada__velo {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 45%, rgba(27, 17, 12, 0.25) 0%, rgba(27, 17, 12, 0.6) 100%),
+    linear-gradient(to bottom, rgba(27, 17, 12, 0.55) 0%, rgba(27, 17, 12, 0) 22%, rgba(27, 17, 12, 0) 55%, rgba(27, 17, 12, 0.75) 100%);
+}
+.portada:not([data-con-fondo]) .portada__velo { display: none; }
+.portada__centro { gap: 22px; }
+.portada__titulo { font-size: clamp(3.8rem, 12vw, 10.5rem); line-height: 0.88; color: #FBF1D3; }
+.portada__sub { color: rgba(251, 241, 211, 0.82); max-width: 36ch; }
+.portada[data-con-fondo] .portada__titulo,
+.portada[data-con-fondo] .portada__sub,
+.portada[data-con-fondo] .meta { text-shadow: 0 1px 24px rgba(27, 17, 12, 0.35); }
+.portada .acciones { margin-top: 6px; }
+.portada .boton--borde { border-color: rgba(243, 224, 166, 0.5); }
+@media (hover: hover) {
+  .portada .boton--borde:hover { background: rgba(243, 224, 166, 0.1); border-color: #F3E0A6; }
+}
+/* Con vídeo o foto no hace falta el dibujo; sin ellos, el dibujo en beige sobre el oscuro */
+.portada[data-con-fondo] .portada__dibujo { display: none; }
+.portada__dibujo { opacity: 0.92; }
+
+/* La foto de la galería (si no hay vídeo) se acerca muy despacio */
+@media (prefers-reduced-motion: no-preference) {
+  .portada__foto { animation: acercar 24s ease-out both; }
+  .portada__video { animation: fundido 1.2s ease both; }
+}
+@keyframes acercar { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes fundido { from { opacity: 0; } to { opacity: 1; } }
+
+/* Indicador para seguir bajando: una línea fina que cae */
+.portada__bajar {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(20px, 4vh, 36px);
+  width: 44px;
+  height: 56px;
+  margin-left: -22px;
+  display: grid;
+  justify-items: center;
+}
+.portada__bajar-linea { position: relative; display: block; width: 1px; height: 100%; background: rgba(243, 224, 166, 0.25); overflow: hidden; }
+.portada__bajar-linea::after { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: 40%; background: #F3E0A6; }
+@media (prefers-reduced-motion: no-preference) {
+  .portada__bajar-linea::after { animation: caer 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+}
+@keyframes caer { from { transform: translateY(-100%); } to { transform: translateY(250%); } }
+@media (max-height: 560px) { .portada__bajar { display: none; } }
+
+/* ---------- Escena del café, sobre el oscuro ---------- */
+.escena .liquido--cafe { fill: #8A4B26; }
+.escena .liquido--leche { fill: #C9A275; }
+.escena .liquido--espuma { fill: #F3E0A6; }
+.escena .superficie.es-cafe { fill: #9A5A31; }
+.escena .superficie.es-leche { fill: #D6B88C; }
+.escena .superficie.es-espuma { fill: #F8ECCA; }
+.escena .superficie { stroke: #F3E0A6; }
+.escena .corazon { fill: #C9A275; }
+.escena .chorro--cafe { fill: #8A4B26; }
+.escena .chorro--leche { fill: #F8ECCA; }
+.escena .chorro--espuma { fill: #F8ECCA; }
+.escena .onda { stroke: #562912; }
+html.escena-activa .escena__fijo { top: var(--alto-cab, 76px); }
+
+/* ---------- Carta ---------- */
+.plato { padding: 0 0 18px; overflow: hidden; }
+.plato__media { border-radius: 0; }
+.plato__info { padding-inline: 12px; }
+@media (hover: hover) {
+  .plato:hover { box-shadow: 0 10px 30px rgba(27, 17, 12, 0.08); }
+  .plato:hover .plato__media svg { transform: scale(1.04); }
+}
+.fila-plato__mas { border-radius: 2px; }
+
+/* ---------- Club: franja oscura ---------- */
+#club .boton--borde { border-color: var(--linea-fuerte); }
+
+/* ---------- Pie ---------- */
+.pie { padding-inline: 0; }
+
+/* ---------- Aviso de cookies, también oscuro ---------- */
+.aviso-cookies { border-radius: 4px; box-shadow: 0 18px 48px rgba(27, 17, 12, 0.35); }
+.aviso-cookies__boton.es-elegido { box-shadow: 0 0 0 2px var(--espresso), 0 0 0 3.5px #F3E0A6; }
+
+/* ---------- Panel: Ajustes → Portada ---------- */
+.portada-admin { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.portada-admin__hueco { display: grid; gap: 8px; min-width: 0; }
+.portada-admin__titulo { font-weight: 600; font-size: 0.9375rem; }
+.portada-admin__hueco .admin__ayuda { margin: 0; }
+.portada-admin__vista {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--espresso);
+  color: #CDB78D;
+  font-size: 0.875rem;
+}
+.portada-admin__hueco--movil .portada-admin__vista { aspect-ratio: 9 / 16; max-height: 320px; }
+.portada-admin__vista video { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 560px) { .portada-admin { grid-template-columns: 1fr; } }

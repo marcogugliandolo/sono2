@@ -15,6 +15,7 @@
 <link rel="preload" href="/fuentes/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fuentes/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/premium.css">
 <script src="/vendor/qrcode.js" defer></script>
 <script src="/app.js" defer></script>
 <script src="/cookies.js" defer></script>
@@ -233,7 +234,13 @@
 </div>
 
 <main id="contenido">
-  <section class="portada" aria-labelledby="t-portada">
+  <section class="portada" aria-labelledby="t-portada" data-portada>
+    <!-- Fondo de la portada: el vídeo (o la primera foto de la galería) que se elige en Ajustes → Portada -->
+    <div class="portada__fondo" aria-hidden="true">
+      <img class="portada__foto" alt="" data-portada-foto hidden>
+      <video class="portada__video" muted loop playsinline preload="metadata" disablepictureinpicture disableremoteplayback data-portada-video hidden></video>
+      <div class="portada__velo"></div>
+    </div>
     <div class="wrap portada__centro">
       <div class="portada__etiquetas">
         <p class="meta" data-texto="portada.etiqueta">Café · Desayunos · Buenos ratos</p>
@@ -285,6 +292,7 @@
         </svg>
       </div>
     </div>
+    <a class="portada__bajar" href="#escena" aria-label="Seguir bajando"><span class="portada__bajar-linea" aria-hidden="true"></span></a>
   </section>
 
   <!-- Escena: la taza se llena al bajar por la página (app.js mueve el líquido) -->

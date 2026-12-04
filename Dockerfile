@@ -6,11 +6,12 @@ ENV NODE_ENV=production \
     DATA_DIR=/app/data \
     TZ=Europe/Madrid
 
-RUN apk add --no-cache tzdata
+# ffmpeg: prepara el vídeo de la portada (lo aligera y lo pasa a un formato que vale en cualquier móvil)
+RUN apk add --no-cache tzdata ffmpeg
 
 WORKDIR /app
 
-COPY --chown=node:node package.json server.js wallet.js textos.js traducir.js datos-iniciales.json ./
+COPY --chown=node:node package.json server.js wallet.js textos.js traducir.js portada.js datos-iniciales.json ./
 COPY --chown=node:node public ./public
 COPY --chown=node:node wallet ./wallet
 

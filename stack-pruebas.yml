@@ -1,0 +1,59 @@
+version: '3.8'
+
+# Stack de Portainer para la WEB DE PRUEBAS de SOÑO (por ejemplo pruebas.gruposono.com).
+# Es la misma web, pero descarga la rama «premium» de GitHub en vez de «main»,
+# guarda sus datos aparte (reservas, pedidos y fotos de prueba no se mezclan con los de verdad)
+# y no sale en Google. La web de gruposono.com no se toca.
+#
+# En Portainer: Stacks → Add stack → nombre «sono2-pruebas» → Web editor → pega esto.
+
+services:
+  sono2-pruebas:
+    image: node:22-slim
+    container_name: sono2_pruebas
+    working_dir: /app
+    restart: unless-stopped
+    ports:
+      - "3072:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - TZ=Europe/Madrid
+      - TRUST_PROXY=true
+      - ADMIN_USER=soño
+      # La misma contraseña que en el stack «sono2»
+      - ADMIN_PASSWORD=cambia-esta-clave
+      # Web de pruebas: no sale en Google (noindex)
+      - PRUEBAS=true
+      # Rama de GitHub que se prueba
+      - RAMA=premium
+    volumes:
+      - sono2_pruebas_datos:/app/data
+    command: >
+      /bin/sh -c "
+      echo 'Preparando entorno...' &&
+      (command -v git > /dev/null && command -v ffmpeg > /dev/null ||
+        (apt-get update && apt-get install -y --no-install-recommends git ca-certificates ffmpeg)) &&
+
+      echo \"Sincronizando con GitHub (rama $${RAMA:-premium})...\" &&
+      if [ ! -d '.git' ]; then
+        git init -q &&
+        git remote add origin https://github.com/marcogugliandolo/sono2.git ;
+      fi &&
+      git fetch --depth 1 origin \"$${RAMA:-premium}\" &&
+      git reset --hard FETCH_HEAD &&
+
+      echo 'Arrancando SOÑO (pruebas)...' &&
+      exec node server.js
+      "
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      # La primera vez instala ffmpeg y tarda más en arrancar
+      start_period: 300s
+      retries: 3
+
+volumes:
+  sono2_pruebas_datos:

@@ -743,8 +743,119 @@
     return a;
   }
 
+  /* ---------- Portada: vídeo de fondo ----------
+     El servidor manda la portada con su vídeo ya puesto (data-video…), así empieza a cargar
+     enseguida; al guardar en el panel se vuelve a pintar con lo nuevo. En vertical (móvil)
+     se usa el vídeo de móvil si lo hay. Sin vídeo sale la primera foto de la galería y, sin
+     nada, el dibujo. Con «reducir movimiento» o «ahorro de datos» se queda la imagen fija. */
+  var portadaSec = document.querySelector('[data-portada]');
+  var portadaVideo = portadaSec && portadaSec.querySelector('[data-portada-video]');
+  var portadaFoto = portadaSec && portadaSec.querySelector('[data-portada-foto]');
+  var mqVertical = window.matchMedia ? window.matchMedia('(max-aspect-ratio: 4/5)') : { matches: false };
+  var mqQuieto = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var portadaVisible = true;
+  function rutaFoto(id) { return id ? '/fotos/' + id : ''; }
+  function aplicarPortada() {
+    if (!portadaSec || !estado.datos) return;
+    var p = estado.datos.portada || {};
+    var fotos = (estado.galeria && Array.isArray(estado.galeria.fotos) ? estado.galeria.fotos : []).filter(function (f) { return f && f.foto; });
+    var ds = portadaSec.dataset;
+    ds.video = rutaFoto(p.video);
+    ds.poster = rutaFoto(p.poster);
+    ds.videoMovil = rutaFoto(p.videoMovil);
+    ds.posterMovil = rutaFoto(p.posterMovil);
+    ds.foto = rutaFoto(fotos[0] && fotos[0].foto);
+    pintarPortada();
+  }
+  function pintarPortada() {
+    if (!portadaSec) return;
+    var ds = portadaSec.dataset;
+    var usarMovil = mqVertical.matches && ds.videoMovil;
+    var video = usarMovil ? ds.videoMovil : (ds.video || ds.videoMovil || '');
+    var poster = !video ? '' : (video === ds.videoMovil ? ds.posterMovil : ds.poster) || '';
+    var ahorro = !!(navigator.connection && navigator.connection.saveData);
+    var quieto = mqQuieto.matches || ahorro;
+    // Imagen fija: el póster del vídeo si no se va a mover, o la foto de la galería si no hay vídeo
+    var imagen = video ? (quieto ? poster || ds.foto || '' : '') : ds.foto || '';
+    if (video || imagen) portadaSec.setAttribute('data-con-fondo', ''); else portadaSec.removeAttribute('data-con-fondo');
+    if (imagen) {
+      if (portadaFoto.getAttribute('src') !== imagen) portadaFoto.src = imagen;
+      portadaFoto.hidden = false;
+    } else {
+      portadaFoto.hidden = true;
+      portadaFoto.removeAttribute('src');
+    }
+    if (video && !imagen) {
+      if (portadaVideo.getAttribute('src') !== video) {
+        if (poster) portadaVideo.poster = poster; else portadaVideo.removeAttribute('poster');
+        portadaVideo.src = video;
+      }
+      portadaVideo.hidden = false;
+      if (quieto) portadaVideo.pause(); else reproducirPortada();
+    } else if (portadaVideo.getAttribute('src')) {
+      portadaVideo.pause();
+      portadaVideo.removeAttribute('src');
+      portadaVideo.load();
+      portadaVideo.hidden = true;
+    } else {
+      portadaVideo.hidden = true;
+    }
+  }
+  function reproducirPortada() {
+    if (!portadaVideo || !portadaVisible || !portadaVideo.getAttribute('src')) return;
+    portadaVideo.muted = true;
+    var pr = portadaVideo.play();
+    if (pr && pr.catch) pr.catch(function () { /* el navegador no deja: se queda el póster */ });
+  }
+  if (portadaSec) {
+    var alCambiarMedida = function () { pintarPortada(); };
+    [mqVertical, mqQuieto].forEach(function (mq) {
+      if (mq.addEventListener) mq.addEventListener('change', alCambiarMedida);
+      else if (mq.addListener) mq.addListener(alCambiarMedida);
+    });
+    // Fuera de la pantalla el vídeo se para (menos batería y datos)
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) {
+        portadaVisible = e[0].isIntersecting;
+        if (portadaVisible && !mqQuieto.matches) reproducirPortada(); else portadaVideo.pause();
+      }).observe(portadaSec);
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !mqQuieto.matches) reproducirPortada(); });
+    portadaVideo.addEventListener('playing', function () { portadaSec.classList.add('con-video'); });
+    pintarPortada();
+
+    // La cabecera va encima de la portada (transparente) hasta que se baja de ella
+    (function () {
+      var cab = $('cabecera');
+      var raiz = document.documentElement;
+      var pendiente = false;
+      // Sobre las otras partes oscuras (la escena del café y el club) la cabecera también se oscurece
+      var oscuras = Array.prototype.slice.call(document.querySelectorAll('.escena, #club'));
+      function medir() {
+        pendiente = false;
+        var alto = cab.offsetHeight;
+        raiz.style.setProperty('--alto-cab', alto + 'px');
+        var abajo = portadaSec.getBoundingClientRect().bottom;
+        var sobre = abajo > alto + 1 && portadaSec.offsetHeight > 0;
+        var oscura = !sobre && oscuras.some(function (s) {
+          if (s.hidden || !s.offsetHeight) return false;
+          var r = s.getBoundingClientRect();
+          return r.top < alto * 0.5 && r.bottom > alto * 0.5;
+        });
+        raiz.classList.toggle('sobre-portada', sobre);
+        raiz.classList.toggle('cab-oscura', oscura);
+        raiz.removeAttribute('data-arriba');
+      }
+      function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(medir); } }
+      window.addEventListener('scroll', pedir, { passive: true });
+      window.addEventListener('resize', pedir);
+      medir();
+    })();
+  }
+
   function pintarDatos() {
     var d = estado.datos || {};
+    aplicarPortada();
     aplicarCartaAparte();
     mostrarAsistenteGlobal();
     pintarClub();
@@ -2042,6 +2153,7 @@
       if (!Array.isArray(b.tarde)) b.tarde = [];
     }
     if (k === 'datos' && b.abrimosPronto === undefined) b.abrimosPronto = true;
+    if (k === 'datos' && (!b.portada || typeof b.portada !== 'object')) b.portada = { video: null, poster: null, videoMovil: null, posterMovil: null };
     if (k === 'datos' && (!b.asistente || typeof b.asistente !== 'object')) b.asistente = { activo: true, nombre: 'Soñito' };
     if (k === 'datos' && b.paraLlevar === undefined) b.paraLlevar = true;
     if (k === 'datos' && b.domicilio === undefined) b.domicilio = true;
@@ -2895,6 +3007,107 @@
     }).filter(Boolean);
   }
 
+  /* Ajustes → Portada: el vídeo de fondo. Se sube tal cual del móvil y el servidor lo prepara
+     (lo recorta a 20 segundos, le quita el sonido y lo aligera). Se guarda solo al terminar. */
+  var MAX_VIDEO_PORTADA_MB = 120;
+  function grupoPortada(b) {
+    var g = el('section', 'admin__grupo');
+    g.appendChild(el('h3', null, 'Portada'));
+    g.appendChild(el('p', 'admin__ayuda', 'El vídeo de fondo de la portada, en bucle y sin sonido. Súbelo tal cual del móvil: se usan los primeros 20 segundos y el servidor lo aligera para la web. Mejor un plano tranquilo (el vapor del café, unas manos sirviendo, el local con luz bonita). Si no hay vídeo, sale la primera foto de la Galería.'));
+    var fila = el('div', 'portada-admin');
+    [['video', 'poster', 'ancho', 'Para ordenador', 'En horizontal.'],
+     ['videoMovil', 'posterMovil', 'movil', 'Para móvil (opcional)', 'En vertical. Si no hay, el móvil usa el de ordenador.']].forEach(function (c) {
+      var hueco = el('div', 'portada-admin__hueco portada-admin__hueco--' + c[2]);
+      hueco.appendChild(el('p', 'portada-admin__titulo', c[3]));
+      hueco.appendChild(el('p', 'admin__ayuda', c[4]));
+      var vista = el('div', 'portada-admin__vista');
+      if (b.portada[c[0]]) {
+        var v = el('video');
+        v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+        v.setAttribute('playsinline', '');
+        if (b.portada[c[1]]) v.poster = '/fotos/' + b.portada[c[1]];
+        v.src = '/fotos/' + b.portada[c[0]];
+        vista.appendChild(v);
+      } else {
+        vista.appendChild(el('span', null, 'Sin vídeo'));
+      }
+      hueco.appendChild(vista);
+      var acciones = el('div', 'acciones-mini');
+      var id = 'adm-portada-' + c[2];
+      var input = el('input'); input.type = 'file'; input.id = id; input.accept = 'video/mp4,video/quicktime,video/webm,video/*'; input.className = 'oculto';
+      input.addEventListener('change', function () {
+        var f = input.files && input.files[0];
+        input.value = '';
+        if (f) subirVideoPortada(f, c[2]);
+      });
+      var subir = el('label', 'boton boton--borde boton--mini', b.portada[c[0]] ? 'Cambiar vídeo' : 'Subir vídeo');
+      subir.setAttribute('for', id);
+      acciones.appendChild(input);
+      acciones.appendChild(subir);
+      if (b.portada[c[0]]) {
+        var quitar = el('button', 'boton boton--borde boton--mini', 'Quitar');
+        quitar.type = 'button';
+        quitar.addEventListener('click', function () {
+          b.portada[c[0]] = null; b.portada[c[1]] = null;
+          guardarPortada('Vídeo quitado de la portada.');
+        });
+        acciones.appendChild(quitar);
+      }
+      hueco.appendChild(acciones);
+      fila.appendChild(hueco);
+    });
+    g.appendChild(fila);
+    return g;
+  }
+  function subirVideoPortada(file, formato) {
+    if (file.size > MAX_VIDEO_PORTADA_MB * 1048576) {
+      mostrarEstado('El vídeo pesa ' + Math.round(file.size / 1048576) + ' MB y el máximo son ' + MAX_VIDEO_PORTADA_MB + ' MB. Grábalo en 1080p (no en 4K) o recórtalo.', true);
+      return;
+    }
+    mostrarEstado('Subiendo el vídeo… 0 %');
+    enviarArchivo(file, function (k) { mostrarEstado('Subiendo el vídeo… ' + Math.round(k * 100) + ' %'); }, '/api/portada/video?formato=' + formato)
+      .then(function (r) {
+        mostrarEstado('Preparando el vídeo para la web. Puede tardar uno o dos minutos; no cierres el panel.');
+        return esperarVideo(r.trabajo);
+      })
+      .then(function (t) {
+        var b = borrador('datos');
+        if (formato === 'movil') { b.portada.videoMovil = t.video; b.portada.posterMovil = t.poster || null; }
+        else { b.portada.video = t.video; b.portada.poster = t.poster || null; }
+        var peso = t.mb ? ' (' + String(t.mb).replace('.', ',') + ' MB)' : '';
+        return guardarPortada('Vídeo listo' + peso + '. Ya se ve en la portada.', t.aviso);
+      })
+      .catch(function (err) { if (!sesionCaducada(err)) mostrarEstado(err.message, true); });
+  }
+  function esperarVideo(id) {
+    var inicio = Date.now();
+    return new Promise(function (resolve, reject) {
+      (function mirar() {
+        api('GET', '/api/portada/trabajo/' + id).then(function (t) {
+          if (t.estado === 'listo') return resolve(t);
+          if (t.estado === 'error') return reject(new Error(t.error || 'No se ha podido preparar el vídeo.'));
+          if (Date.now() - inicio > 20 * 60000) return reject(new Error('El vídeo está tardando demasiado. Prueba con uno más corto.'));
+          setTimeout(mirar, 2500);
+        }, reject);
+      })();
+    });
+  }
+  /* Guarda los Ajustes con la portada nueva (aunque mientras tanto se haya cambiado de pestaña) */
+  function guardarPortada(mensaje, aviso) {
+    var b = borrador('datos');
+    sucio.datos = true;
+    return api('PUT', '/api/contenido/datos', b).then(function (r) {
+      estado.datos = r.datos;
+      borradores.datos = normalizar('datos', clonar(r.datos));
+      sucio.datos = false;
+      var arriba = cuerpo.scrollTop;
+      pintarPanel();
+      cuerpo.scrollTop = arriba;
+      pintarTodo();
+      mostrarEstado(aviso ? aviso + ' ' + mensaje : mensaje, !!aviso);
+    }).catch(function (err) { if (!sesionCaducada(err)) mostrarEstado(err.message, true); });
+  }
+
   /* Pestaña: contacto */
   function panelDatos() {
     var b = borrador('datos');
@@ -2913,6 +3126,8 @@
     casilla.appendChild(document.createTextNode('Mostrar el aviso «Abrimos pronto» en la portada'));
     campos.appendChild(casilla);
     cuerpo.appendChild(campos);
+
+    cuerpo.appendChild(grupoPortada(b));
 
     var ga = el('section', 'admin__grupo');
     ga.appendChild(el('h3', null, 'Asistente de la web'));
@@ -4521,10 +4736,10 @@
     });
   }
   /* Subida con barra de progreso (los vídeos tardan) */
-  function enviarArchivo(blob, alAvanzar) {
+  function enviarArchivo(blob, alAvanzar, destino) {
     return new Promise(function (resolve, reject) {
       var x = new XMLHttpRequest();
-      x.open('POST', '/api/fotos');
+      x.open('POST', destino || '/api/fotos');
       x.setRequestHeader('X-Requested-With', 'sono');
       x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
       x.withCredentials = true;
