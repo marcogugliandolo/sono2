@@ -829,8 +829,8 @@
       var cab = $('cabecera');
       var raiz = document.documentElement;
       var pendiente = false;
-      // Sobre las otras partes oscuras (la escena del café y el club) la cabecera también se oscurece
-      var oscuras = Array.prototype.slice.call(document.querySelectorAll('.escena, #club'));
+      // Sobre las otras partes oscuras (el club) la cabecera también se oscurece
+      var oscuras = Array.prototype.slice.call(document.querySelectorAll('#club'));
       function medir() {
         pendiente = false;
         var alto = cab.offsetHeight;

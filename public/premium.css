@@ -1,7 +1,7 @@
 /* SOÑO · toque «premium»
    Se carga después de styles.css y solo cambia el aspecto:
-   - Un tercer color, un marrón espresso casi negro, para la portada (con vídeo), la escena
-     del café, el club, los paneles que antes eran amarillos y el pie. El beige oficial pasa a
+   - Un tercer color, un marrón espresso casi negro, para la portada (con vídeo), el club,
+     los paneles que antes eran amarillos y el pie. El beige oficial pasa a
      ser el color del texto y de los dibujos sobre ese fondo: sigue siendo cálido, con más contraste.
    - Esquinas casi rectas, sin las manchas redondas detrás de los dibujos y botones con letra
      espaciada en mayúsculas, más de carta de restaurante que de cuento.
@@ -21,7 +21,6 @@
    Dentro de ellas se cambian los colores de base, así todo lo de dentro (texto, dibujos,
    botones y líneas) se adapta solo. */
 .portada,
-.escena,
 #club,
 .tarjeta--beige,
 .pie__tarjeta,
@@ -43,9 +42,7 @@ html.cab-oscura:not(.menu-abierto) .cabecera {
   --linea-fuerte: rgba(243, 224, 166, 0.34);
   color: var(--cafe);
 }
-.escena, #club { background: var(--espresso); }
-.escena { border-top: 0; }
-#club { border-top: 0; }
+#club { background: var(--espresso); border-top: 0; }
 .tarjeta--beige { background: var(--espresso); border-color: var(--espresso); }
 .pie__tarjeta { background: var(--espresso); }
 .historia { background: var(--arena); }
@@ -165,19 +162,8 @@ html.cab-oscura:not(.menu-abierto) .cabecera .menu-boton { border-color: var(--l
 @keyframes caer { from { transform: translateY(-100%); } to { transform: translateY(250%); } }
 @media (max-height: 560px) { .portada__bajar { display: none; } }
 
-/* ---------- Escena del café, sobre el oscuro ---------- */
-.escena .liquido--cafe { fill: #8A4B26; }
-.escena .liquido--leche { fill: #C9A275; }
-.escena .liquido--espuma { fill: #F3E0A6; }
-.escena .superficie.es-cafe { fill: #9A5A31; }
-.escena .superficie.es-leche { fill: #D6B88C; }
-.escena .superficie.es-espuma { fill: #F8ECCA; }
-.escena .superficie { stroke: #F3E0A6; }
-.escena .corazon { fill: #C9A275; }
-.escena .chorro--cafe { fill: #8A4B26; }
-.escena .chorro--leche { fill: #F8ECCA; }
-.escena .chorro--espuma { fill: #F8ECCA; }
-.escena .onda { stroke: #562912; }
+/* ---------- Escena del café: en claro, como el resto, sin la mancha redonda ---------- */
+.escena { border-top: 0; }
 html.escena-activa .escena__fijo { top: var(--alto-cab, 76px); }
 
 /* ---------- Carta ---------- */
